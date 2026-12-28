@@ -5,19 +5,18 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-yellow?style=for-the-badge&logo=javascript&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-black?style=for-the-badge&logo=vercel&logoColor=white)
 
-Luxe Glass is a dark, space-inspired landing-page concept that explores a web interpretation of liquid-glass design. An orbital hero, luminous edges, and layered translucent panels sit against a near-black canvas with ice-blue and violet accents. The illustrations are built with CSS, and Space Grotesk is hosted locally with no external media or font requests.
+Luxe Glass is a dark web design showcase exploring layered liquid-glass panels on the web. Every illustration is built in CSS, and Space Grotesk is hosted locally with no external media or font requests.
 
 ## Features
 
-- Interactive material preview with Nebula, Aurora, and Eclipse environments
-- Adjustable diffusion (0–32 px) and surface opacity (35–95%)
-- CSS orbital artwork and illustrated material and use-case cards
-- Condensation-style scroll reveals, specular pointer glints, and layered parallax
-- Custom range controls, atmospheric scene dissolves, and a reading-progress line
-- Solid-surface mode and browser preference fallbacks
-- Sticky glass navigation and a mobile sidebar with native modal focus handling
-- Locally hosted Space Grotesk typography
-- Editable project brief with a copy-to-clipboard action
+- Live glass preview with Blue, Teal, and Plum backgrounds
+- Adjustable blur (0–32 px), tint (35–95%), and solid-card comparison
+- CSS orbital hero artwork and matching geometric example cards
+- Subtle scroll reveals, glass pointer sheen, and gentle parallax
+- Sticky glass header and full-height mobile menu drawer
+- Automatic solid fallback when blur is unavailable or reduced transparency is enabled
+- Locally hosted Space Grotesk font
+- Editable project note with one-click copy and confirmation feedback
 - Keyboard, screen-reader, reduced-motion, and high-contrast support
 
 ## Built with
@@ -26,7 +25,7 @@ Plain HTML, CSS, and JavaScript. No build tools or dependencies are required.
 
 ## Project files
 
-- `index.html` — page structure and content
-- `style.css` — visual design and responsive styles
-- `script.js` — navigation, preview controls, preferences, and clipboard behavior
-- `assets/fonts/` — Latin WOFF2 fonts and their SIL Open Font License files
+- `index.html` — page structure and copy
+- `style.css` — layout, glass styles, and responsive rules
+- `script.js` — navigation, live preview controls, and copy behavior
+- `assets/fonts/` — Space Grotesk WOFF2 font and license

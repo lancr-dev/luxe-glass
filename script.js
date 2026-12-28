@@ -56,7 +56,6 @@
           menuButton.focus({ preventScroll: true });
         }
       } else {
-        // Keep one set of links, including a usable inline fallback without dialog support.
         navigationHome.append(navigation);
 
         if (focusInSidebar || focusOnMenu) {
@@ -74,6 +73,7 @@
 
       sidebar.showModal();
       synchronizeMenuState();
+      closeButton.focus({ preventScroll: true });
     });
 
     if (supportsSidebar) {
@@ -115,7 +115,6 @@
       const target = document.getElementById(link.hash.slice(1));
       if (!target) return;
 
-      // Release the modal before focusing the section; native anchors handle history and scrolling.
       closeMenu(false);
       const addedTabIndex = !target.hasAttribute('tabindex');
       if (addedTabIndex) target.setAttribute('tabindex', '-1');
@@ -131,8 +130,7 @@
 
     function updateHeader() {
       header.dataset.scrolled = String(window.scrollY > 16);
-      // The same sticky header clearance applies on desktop and mobile.
-      root.style.scrollPaddingBlockStart = `${header.offsetHeight + 24}px`;
+      root.style.scrollPaddingBlockStart = `${header.offsetHeight + 16}px`;
     }
 
     let scrollFrame = null;
@@ -179,7 +177,6 @@
 
     if ('IntersectionObserver' in window) {
       const sections = [...document.querySelectorAll('main > section[id]')];
-
       const intersecting = new Set();
       let observer;
       let observedHeight = 0;
@@ -197,7 +194,6 @@
           .reverse()
           .find((section) => intersecting.has(section));
 
-        // Sections without a primary-nav link clear the marker.
         markCurrentSection(current?.id ?? '');
       }
 
@@ -208,9 +204,7 @@
         observer?.disconnect();
         intersecting.clear();
 
-        // Pixel margins avoid width-relative percentage margins collapsing
-        // the reading band on wide, short viewports.
-        const top = Math.round(observedHeight * 0.2);
+        const top = Math.round(observedHeight * 0.22);
         const bottom = Math.max(0, observedHeight - top - 1);
 
         observer = new IntersectionObserver(updateCurrentSection, {
@@ -233,11 +227,10 @@
     }
   }
 
-  function initializeMaterialStudio() {
+  function initializeGlassPreview() {
     const form = document.querySelector('[data-studio-form]');
     const controls = document.querySelector('[data-studio-controls]');
     const preview = document.querySelector('[data-preview]');
-    const toggle = document.querySelector('[data-transparency-toggle]');
     const blur = document.getElementById('glass-blur');
     const opacity = document.getElementById('glass-opacity');
     const blurOutput = document.getElementById('blur-value');
@@ -245,18 +238,15 @@
     const sceneLabel = document.querySelector('[data-scene-label]');
     const comparison = document.querySelector('[data-solid-preview]');
     const status = document.querySelector('[data-studio-status]');
-
     const preferenceNotice = document.querySelector(
       '[data-transparency-notice]',
     );
-
     const fallbackNotice = document.querySelector('[data-blur-notice]');
 
     const requiredElements = [
       form,
       controls,
       preview,
-      toggle,
       blur,
       opacity,
       blurOutput,
@@ -269,12 +259,10 @@
 
     if (!requiredElements.every(Boolean)) return;
 
-    const preferenceKey = 'lance-liquid-glass:surface';
-
     const sceneNames = new Map([
-      ['nebula', 'Nebula'],
-      ['aurora', 'Aurora'],
-      ['eclipse', 'Eclipse'],
+      ['blue', 'Blue'],
+      ['teal', 'Teal'],
+      ['plum', 'Plum'],
     ]);
 
     const systemPreferences = [
@@ -288,17 +276,6 @@
       (window.CSS.supports('backdrop-filter', 'blur(1px)') ||
         window.CSS.supports('-webkit-backdrop-filter', 'blur(1px)')),
     );
-
-    function readPreference() {
-      try {
-        return window.localStorage.getItem(preferenceKey) === 'solid';
-      } catch {
-        // Blocked storage does not prevent an in-memory preference.
-        return false;
-      }
-    }
-
-    let userPrefersSolid = readPreference();
 
     function boundedValue(input, minimum, maximum, fallback) {
       const number = input.valueAsNumber;
@@ -314,25 +291,13 @@
       );
 
       const forcedSolid = systemPrefersSolid || !supportsBlur;
-      const globalSolid = userPrefersSolid || forcedSolid;
-      const previewSolid = globalSolid || comparison.checked;
+      const previewSolid = forcedSolid || comparison.checked;
 
       const selected = form.querySelector('input[name="scene"]:checked');
-
-      const scene = sceneNames.has(selected?.value) ? selected.value : 'nebula';
+      const scene = sceneNames.has(selected?.value) ? selected.value : 'blue';
 
       const blurValue = boundedValue(blur, 0, 32, 18);
       const opacityValue = boundedValue(opacity, 35, 95, 58);
-
-      root.dataset.transparency = globalSolid ? 'solid' : 'glass';
-      toggle.setAttribute('aria-pressed', String(globalSolid));
-      toggle.disabled = forcedSolid;
-
-      toggle.textContent = systemPrefersSolid
-        ? 'Solid surfaces (system preference)'
-        : !supportsBlur
-          ? 'Solid surfaces (browser fallback)'
-          : 'Solid surfaces';
 
       preview.dataset.scene = scene;
       preview.dataset.surface = previewSolid ? 'solid' : 'glass';
@@ -364,17 +329,15 @@
 
       blur.disabled = previewSolid;
       opacity.disabled = previewSolid;
-      comparison.disabled = globalSolid;
+      comparison.disabled = forcedSolid;
 
-      preferenceNotice.hidden =
-        !supportsBlur || !(systemPrefersSolid || userPrefersSolid);
-
+      preferenceNotice.hidden = !supportsBlur || !systemPrefersSolid;
       fallbackNotice.hidden = supportsBlur;
 
-      const summary = `${sceneNames.get(scene)} backdrop. ${
+      const summary = `${sceneNames.get(scene)} background. ${
         previewSolid
-          ? 'Solid surface.'
-          : `Glass surface, ${blurValue} pixels of diffusion, ${opacityValue}% surface opacity.`
+          ? 'Solid card.'
+          : `Glass card, ${blurValue} pixels blur, ${opacityValue}% tint.`
       }`;
 
       if (announce) {
@@ -384,8 +347,6 @@
       return summary;
     }
 
-    // Native range values provide spoken feedback without a second
-    // live announcement for every small slider movement.
     blurOutput.setAttribute('aria-live', 'off');
     opacityOutput.setAttribute('aria-live', 'off');
 
@@ -397,7 +358,6 @@
     });
 
     form.addEventListener('reset', (event) => {
-      // Native reset restores values after the reset event completes.
       window.setTimeout(() => {
         if (!event.defaultPrevented) {
           status.textContent = `Preview reset. ${render()}`;
@@ -405,44 +365,14 @@
       }, 0);
     });
 
-    toggle.addEventListener('click', () => {
-      userPrefersSolid = !userPrefersSolid;
-
-      const summary = render();
-
-      try {
-        window.localStorage.setItem(
-          preferenceKey,
-          userPrefersSolid ? 'solid' : 'glass',
-        );
-
-        status.textContent = `${
-          userPrefersSolid
-            ? 'Solid surfaces enabled.'
-            : 'Glass surfaces enabled.'
-        } ${summary}`;
-      } catch {
-        status.textContent = `Preference applied for this visit; your browser could not save it. ${summary}`;
-      }
-    });
-
     systemPreferences.forEach((query) => {
       query.addEventListener('change', () => render(true));
     });
 
-    window.addEventListener('storage', (event) => {
-      if (event.key !== preferenceKey && event.key !== null) return;
-
-      userPrefersSolid = readPreference();
-      render(true);
-    });
-
     window.addEventListener('pageshow', () => render());
 
-    // Reveal controls only after their handlers and initial state are ready.
     render();
     controls.disabled = false;
-    toggle.hidden = false;
   }
 
   function initializeBriefCopy() {
@@ -452,17 +382,29 @@
 
     if (!button || !brief || !status) return;
 
+    let resetTimer = null;
+
+    function resetButtonLabel() {
+      if (resetTimer !== null) {
+        window.clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+      delete button.dataset.copied;
+      button.textContent = 'Copy message';
+    }
+
     function selectForManualCopy() {
       brief.focus();
       brief.select();
       brief.setSelectionRange(0, brief.value.length);
 
       status.textContent =
-        "Automatic copy is unavailable. Your brief is selected: press Ctrl+C, Command+C, or use your device's Copy command.";
+        'Text selected. Press Ctrl+C or Command+C to copy.';
     }
 
     brief.addEventListener('input', () => {
       status.textContent = '';
+      resetButtonLabel();
     });
 
     button.addEventListener('click', async () => {
@@ -471,7 +413,7 @@
       const text = brief.value;
 
       if (!text.trim()) {
-        status.textContent = 'Write a project brief before copying it.';
+        status.textContent = 'Write a message before copying.';
         brief.focus();
         return;
       }
@@ -481,6 +423,7 @@
         return;
       }
 
+      resetButtonLabel();
       button.disabled = true;
       button.setAttribute('aria-busy', 'true');
       button.textContent = 'Copying…';
@@ -489,16 +432,22 @@
       try {
         await navigator.clipboard.writeText(text);
 
-        status.textContent =
-          brief.value === text
-            ? 'Project brief copied. Paste it into your conversation with Lance.'
-            : 'The earlier version was copied. Copy again to include your latest changes.';
+        if (brief.value === text) {
+          button.dataset.copied = 'true';
+          button.textContent = 'Copied';
+          status.textContent = 'Message copied. Paste it in your chat with Lance.';
+          resetTimer = window.setTimeout(resetButtonLabel, 2200);
+        } else {
+          button.textContent = 'Copy message';
+          status.textContent =
+            'Your earlier note was copied. Copy again to include your edits.';
+        }
       } catch {
+        button.textContent = 'Copy message';
         selectForManualCopy();
       } finally {
         button.disabled = false;
         button.removeAttribute('aria-busy');
-        button.textContent = 'Copy project brief';
       }
     });
 
@@ -510,7 +459,6 @@
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const revealItems = [...document.querySelectorAll('[data-reveal]')];
 
-    // Stagger elements inside a group, but leave manual delays alone.
     document.querySelectorAll('[data-reveal-group]').forEach((group) => {
       const items = [...group.querySelectorAll('[data-reveal]')];
 
@@ -519,7 +467,7 @@
 
         item.style.setProperty(
           '--reveal-delay',
-          `${Math.min(index, 8) * 70}ms`,
+          `${Math.min(index, 6) * 55}ms`,
         );
       });
     });
@@ -552,14 +500,12 @@
             revealObserver.unobserve(entry.target);
           });
         },
-        { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+        { rootMargin: '0px 0px -6% 0px', threshold: 0.05 },
       );
 
       revealItems.forEach((item) => revealObserver.observe(item));
     }
 
-    // Reading progress and a very light parallax on the orbital study.
-    const progress = document.querySelector('[data-scroll-progress]');
     const heroScene = document.querySelector('.orbital-scene');
     let scrollFrame = null;
 
@@ -573,17 +519,12 @@
           ? Math.min(1, Math.max(0, window.scrollY / maxScroll))
           : 0;
 
-      if (progress) {
-        progress.style.transform = `scaleX(${value.toFixed(3)})`;
-      }
-
-      // Never leave a reveal waiting below the last scrollable pixel.
-      if (value >= 0.9999) {
+      if (value >= 0.99) {
         revealAll();
       }
 
       if (heroScene && !reduceMotion.matches) {
-        const drift = Math.min(36, Math.max(0, window.scrollY) * 0.045);
+        const drift = Math.min(28, Math.max(0, window.scrollY) * 0.04);
         heroScene.style.setProperty('--hero-drift', drift.toFixed(2));
       }
     }
@@ -597,7 +538,7 @@
     window.addEventListener('scroll', requestScrollRender, { passive: true });
     window.addEventListener('resize', requestScrollRender);
 
-    // Specular highlight that follows the pointer across glass.
+    // Subtle light sheen across interactive glass panels.
     document.querySelectorAll('[data-glint]').forEach((element) => {
       element.addEventListener(
         'pointermove',
@@ -618,7 +559,7 @@
       );
     });
 
-    // Independent layer drift inside the hero and studio scenes.
+    // Gentle pointer parallax inside the hero and preview scenes.
     document.querySelectorAll('[data-tilt-scene]').forEach((scene) => {
       let frame = null;
       let pointerX = 0;
@@ -667,51 +608,6 @@
       scene.addEventListener('pointercancel', resetScene);
     });
 
-    // A low, slow ambient light that follows the pointer.
-    const ambient = document.querySelector('[data-ambient-light]');
-
-    if (ambient) {
-      let targetX = window.innerWidth * 0.74;
-      let targetY = window.innerHeight * 0.12;
-      let lightX = targetX;
-      let lightY = targetY;
-      let lightFrame = null;
-
-      function moveLight() {
-        lightFrame = null;
-
-        if (reduceMotion.matches) return;
-
-        lightX += (targetX - lightX) * 0.12;
-        lightY += (targetY - lightY) * 0.12;
-
-        ambient.style.setProperty('--ambient-x', `${lightX.toFixed(1)}px`);
-        ambient.style.setProperty('--ambient-y', `${lightY.toFixed(1)}px`);
-
-        if (Math.abs(targetX - lightX) + Math.abs(targetY - lightY) > 0.5) {
-          lightFrame = window.requestAnimationFrame(moveLight);
-        }
-      }
-
-      ambient.style.setProperty('--ambient-x', `${lightX}px`);
-      ambient.style.setProperty('--ambient-y', `${lightY}px`);
-
-      window.addEventListener(
-        'pointermove',
-        (event) => {
-          if (!finePointer.matches || reduceMotion.matches) return;
-
-          targetX = event.clientX;
-          targetY = event.clientY;
-
-          if (lightFrame === null) {
-            lightFrame = window.requestAnimationFrame(moveLight);
-          }
-        },
-        { passive: true },
-      );
-    }
-
     reduceMotion.addEventListener('change', (event) => {
       if (!event.matches) return;
 
@@ -721,8 +617,7 @@
     });
   }
 
-  // Apply surface preferences before initializing the remaining interactions.
-  initializeMaterialStudio();
+  initializeGlassPreview();
   initializeNavigation();
   initializeBriefCopy();
   initializeMotion();
